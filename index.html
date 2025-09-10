@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Search App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-teal-800 to-blue-900 text-white flex flex-col items-center p-6">
+
+  <h1 class="text-4xl font-bold text-teal-300 drop-shadow-lg mb-8">🎬 Movie Search</h1>
+
+  <!-- Search Bar -->
+  <div class="flex gap-2 w-full max-w-lg mb-6">
+    <input type="text" id="mname" placeholder="Enter movie name"
+      class="flex-1 px-4 py-2 rounded-lg border border-teal-400 bg-teal-900 text-white placeholder-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-300 transition">
+    <button onclick="searchMovie()"
+      class="px-5 py-2 rounded-lg bg-teal-400 text-blue-900 font-semibold hover:bg-teal-300 transition">Search</button>
+  </div>
+
+  <!-- Movie Result -->
+  <div id="result" class="w-full max-w-lg"></div>
+
+  <script>
+    const apikey = 'd3069abe';
+
+    async function searchMovie() {
+      const movieName = document.getElementById("mname").value.trim();
+      const resultDiv = document.getElementById("result");
+
+      if (!movieName) {
+        alert("Please enter a movie name!");
+        return;
+      }
+
+      resultDiv.innerHTML = `<p class="text-teal-200 animate-pulse">Loading...</p>`;
+
+      try {
+        const searchResponse = await fetch(`https://www.omdbapi.com/?s=${movieName}&apikey=${apikey}`);
+        const searchData = await searchResponse.json();
+
+        if (searchData.Response === "False") {
+          resultDiv.innerHTML = `<p class="text-red-400 font-semibold">Movie not found!</p>`;
+          return;
+        }
+
+        const firstMovieId = searchData.Search[0].imdbID;
+        const detailResponse = await fetch(`https://www.omdbapi.com/?i=${firstMovieId}&apikey=${apikey}`);
+        const movie = await detailResponse.json();
+
+        displayData(movie);
+      } catch (error) {
+        console.log("Error:", error);
+        resultDiv.innerHTML = `<p class="text-red-400">Something went wrong. Try again.</p>`;
+      }
+    }
+
+    function displayData(movie) {
+      document.getElementById("result").innerHTML = `
+        <div class="bg-teal-900 rounded-xl shadow-lg overflow-hidden border border-teal-400 p-6 transition hover:scale-105 hover:shadow-2xl">
+          <h2 class="text-2xl font-bold mb-2 text-teal-300">${movie.Title} (${movie.Year})</h2>
+          <p><span class="font-semibold">🎭 Genre:</span> ${movie.Genre}</p>
+          <p><span class="font-semibold">🎬 Director:</span> ${movie.Director}</p>
+          <p><span class="font-semibold">⭐ Actors:</span> ${movie.Actors}</p>
+          <p><span class="font-semibold">📊 IMDB Rating:</span> ${movie.imdbRating}</p>
+          <img src="${movie.Poster !== "N/A" ? movie.Poster : "https://via.placeholder.com/200"}" 
+               alt="Poster" 
+               class="mt-4 rounded-lg shadow-md mx-auto">
+        </div>
+      `;
+    }
+
+    // Allow Enter key to trigger search
+    document.getElementById("mname").addEventListener("keypress", function(e){
+      if(e.key === "Enter") searchMovie();
+    });
+  </script>
+</body>
+</html>
